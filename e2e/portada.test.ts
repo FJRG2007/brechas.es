@@ -74,3 +74,9 @@ test('«Cómo se producen» avisa de que una notificación puede indicar varias 
     'Una misma notificación puede indicar varias vías',
   )
 })
+
+test('el pie enlaza a Filtraciones EC junto a la bandera de Ecuador', () => {
+  const enlace = $('footer .hermanos a[href="https://filtraciones.ec/"]')
+  expect(enlace.textContent).toContain('Filtraciones EC')
+  expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
+})
