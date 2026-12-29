@@ -14,3 +14,7 @@ export function claveIp(ip: string | null) {
     .map((grupo) => grupo.replace(/^0+(?=.)/, ''))
     .join(':')
 }
+
+/** El /48 de una clave IPv6. Es fácil tener uno entero, con 65.536 redes /64 que contarían por separado. */
+export const claveRed = (clave: string) =>
+  clave.includes(':') ? clave.split(':', 3).join(':') : undefined

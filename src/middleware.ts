@@ -158,8 +158,13 @@ function entregar(
 
 export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }, next) => {
   if (isPrerendered || !import.meta.env.PROD) return next()
-  if (url.pathname.startsWith('/api/') || url.pathname === '/mcp' || url.pathname === '/mcp/')
-    return proteger(await next())
+  if (url.pathname.startsWith('/api/') || url.pathname === '/mcp' || url.pathname === '/mcp/') {
+    const respuesta = proteger(await next())
+    // Si la ruta de la API no existe, se responde con la página 404, que es HTML como las demás.
+    if (respuesta.headers.get('Content-Type')?.startsWith('text/html'))
+      respuesta.headers.set('Content-Security-Policy', cspBase)
+    return respuesta
+  }
   // Rechaza sondas de escáneres (.php, .env, .git, wp-*) antes de consultar versión, caché o Astro.
   if (
     /\.(?:php|env|git|sql|bak|asp|aspx|jsp|cgi|ini|log|yml|yaml|map|old|orig|save|swp)$/i.test(

@@ -1,20 +1,25 @@
 import { env, exports } from 'cloudflare:workers'
 import { esAsistente } from './asistentes'
-import { claveIp } from './ip'
+import { claveIp, claveRed } from './ip'
 
 const minuto = 60_000
-const limites = {
-  aviso: { maximo: 5, periodo: minuto },
+// `red` es el máximo de un /48 de IPv6: cambiar de /64 no da una cuenta nueva sin fin.
+const limites: Record<'aviso' | 'correo' | 'mcp', { maximo: number; periodo: number; red?: number }> = {
+  aviso: { maximo: 5, red: 50, periodo: minuto },
   correo: { maximo: 30, periodo: minuto },
   // De sobra para consultar, pero no para copiar el registro ficha a ficha.
-  mcp: { maximo: 100, periodo: 24 * 60 * minuto },
+  mcp: { maximo: 100, red: 1000, periodo: 24 * 60 * minuto },
 }
 
 /** Si la IP aún puede usar la ruta. Cada ruta lleva su propia cuenta. */
-export function permitir(request: Request, ruta: keyof typeof limites) {
-  const { maximo, periodo } = limites[ruta]
+export async function permitir(request: Request, ruta: keyof typeof limites) {
+  const { maximo, red, periodo } = limites[ruta]
+  const contar = (clave: string, tope: number) =>
+    exports.Limite.getByName(ruta + ':' + clave).permitir(tope, periodo)
   const ip = claveIp(request.headers.get('cf-connecting-ip'))
-  return exports.Limite.getByName(ruta + ':' + ip).permitir(maximo, periodo)
+  if (!(await contar(ip, maximo))) return false
+  const bloque = red && claveRed(ip)
+  return !bloque || contar(bloque, red)
 }
 
 /**
@@ -23,7 +28,7 @@ export function permitir(request: Request, ruta: keyof typeof limites) {
  */
 export async function limiteBusquedas(request: Request): Promise<'minuto' | 'dia' | undefined> {
   const ip = claveIp(request.headers.get('cf-connecting-ip'))
-  if (!(await env.BUSQUEDAS.limit({ key: ip })).success) return 'minuto'
+  if (!(await env.BUSQUEDAS.limit({ key: claveRed(ip) ?? ip })).success) return 'minuto'
   if (!(await permitir(request, 'mcp')) && !(await esAsistente(ip))) return 'dia'
 }
 

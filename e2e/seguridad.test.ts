@@ -85,6 +85,19 @@ test('se aplican las cabeceras a páginas, archivos, redirecciones y API', async
   }
 })
 
+test('la página 404 de la API lleva la misma política de seguridad que las demás', async () => {
+  const csp = async (ruta: string, method = 'GET') => {
+    const res = await pedir(ruta, { method })
+    expect(res.status).toBe(404)
+    await res.body?.cancel()
+    return res.headers.get('content-security-policy')
+  }
+  const normal = await csp('/no-existe/')
+  expect(normal).toContain("default-src 'self'")
+  expect(await csp('/api/no-existe')).toBe(normal)
+  expect(await csp('/api/correo', 'POST')).toBe(normal)
+})
+
 test('el borrador y la lista personal se aíslan de las pestañas de otras webs', async () => {
   for (const ruta of ['/avisar/', '/mis-empresas/']) {
     const res = await pedir(ruta)

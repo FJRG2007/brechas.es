@@ -110,9 +110,9 @@ Sirve para consultar, no para copiar el registro. Las búsquedas amplias devuelv
 
 ## Límites y abusos
 
-`src/limite.ts` es un Durable Object que cuenta de forma exacta las peticiones de cada IP: 5 avisos y 30 consultas a `/api/correo` por minuto, y 100 búsquedas en `/mcp` al día. La cuenta se guarda aparte del aviso y se borra sola cuando pasa ese tiempo sin actividad. Las IPv6 se agrupan por /64.
+`src/limite.ts` es un Durable Object que cuenta de forma exacta las peticiones de cada IP: 5 avisos y 30 consultas a `/api/correo` por minuto, y 100 búsquedas en `/mcp` al día. La cuenta se guarda aparte del aviso y se borra sola cuando pasa ese tiempo sin actividad. Las IPv6 se agrupan por /64 y, para que cambiar de red no dé cuentas nuevas, cada /48 tiene además un tope de 50 avisos por minuto y 1000 búsquedas al día.
 
-Antes de esa cuenta, `/mcp` pasa por el límite aproximado de Cloudflare (`BUSQUEDAS` en `cloudflare.config.ts`), de 120 búsquedas por minuto. No escribe nada, así que las ráfagas se frenan sin llamar al Durable Object.
+Antes de esa cuenta, `/mcp` pasa por el límite aproximado de Cloudflare (`BUSQUEDAS` en `cloudflare.config.ts`), de 120 búsquedas por minuto por IP o por /48 de IPv6. No escribe nada, así que las ráfagas se frenan sin llamar al Durable Object.
 
 El cupo diario no se aplica a los servidores de Claude y ChatGPT, porque mucha gente comparte sus IP. `src/data/asistentes.ts` los reconoce por los rangos que publican Anthropic, que son fijos, y OpenAI, que se descargan cuando hacen falta y se guardan un día. Si falla la renovación, se aplica el límite diario hasta obtener una lista válida y se reintenta al cabo de un minuto.
 

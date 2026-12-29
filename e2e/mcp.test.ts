@@ -87,6 +87,7 @@ describe('/mcp sirve para consultar, no para copiar el registro', () => {
   test('reconoce los rangos de IP de los asistentes', () => {
     expect(enRangos('160.79.111.255', ['160.79.104.0/21'])).toBe(true)
     expect(enRangos('160.79.104.1', ['0.0.0.0/0', '160.79.104.0/', '160.79.104.0/21/21'])).toBe(false)
+    expect(enRangos('160.79.104.1', ['128.0.0.0/1', '160.0.0.0/8'])).toBe(false)
     expect(enRangos('160.79.103.256', ['160.79.104.0/21'])).toBe(false)
     expect(enRangos('160.79.112.0', ['160.79.104.0/21'])).toBe(false)
     expect(enRangos('223.255.0.7', ['192.0.2.1/32', '223.255.0.0/29'])).toBe(true)

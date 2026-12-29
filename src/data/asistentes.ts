@@ -16,10 +16,11 @@ function numero(ip: string) {
   return partes.reduce((total, parte) => total * 256 + parte, 0)
 }
 
-// Los rangos que eximen del límite deben ser redes IPv4 válidas y nunca abarcar toda la red.
+// Los rangos que eximen del límite deben ser redes IPv4 válidas y de /12 como mucho: dos /1 abarcarían
+// todo internet. La mayor que publica OpenAI es un /16.
 function red(rango: string) {
   const [base, bits, sobra] = rango.split('/')
-  if (sobra !== undefined || !/^(?:[1-9]|[12]\d|3[0-2])$/.test(bits)) return
+  if (sobra !== undefined || !/^(?:1[2-9]|2\d|3[0-2])$/.test(bits)) return
   const tamano = 2 ** (32 - Number(bits))
   const inicio = numero(base)
   if (inicio % tamano !== 0) return
