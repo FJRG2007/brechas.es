@@ -277,7 +277,7 @@ export default defineConfig({
               server.middlewares.use(ruta, async (_, res, next) => {
                 try {
                   const { laminaAnual } = await import('./scripts/lamina-anual.mjs')
-                  const imagen = laminaAnual(registroDelBuild().brechas, ca, vertical)
+                  const imagen = await laminaAnual(registroDelBuild().brechas, ca, vertical)
                   res.setHeader('Content-Type', 'image/png')
                   res.end(imagen)
                 } catch (error) {

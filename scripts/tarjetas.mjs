@@ -167,8 +167,8 @@ export async function tarjetas({ dir, registro }) {
         empresa ? await firmaLogo(empresa) : '',
       ])
       const enCache = rutaCache('og-' + clave + '.png')
-      const exportar = () => {
-        const png8 = encodePng8(ctx.getImageData(0, 0, 1200, 630).data, 1200, 630)
+      const exportar = async () => {
+        const png8 = await encodePng8(ctx.getImageData(0, 0, 1200, 630).data, 1200, 630)
         return Promise.all([writeFile(file, png8), writeFile(enCache, png8)])
       }
       try {
@@ -441,8 +441,8 @@ export async function tarjetas({ dir, registro }) {
   // El informe tiene una portada horizontal y una lámina vertical descargable.
   for (const ca of [false, true]) {
     const base = ca ? 'ca/2026' : '2026'
-    await writeFile(new URL('og/' + base + '.png', dir), laminaAnual(registro.brechas, ca, false))
-    await writeFile(new URL(base + '/resumen.png', dir), laminaAnual(registro.brechas, ca, true))
+    await writeFile(new URL('og/' + base + '.png', dir), await laminaAnual(registro.brechas, ca, false))
+    await writeFile(new URL(base + '/resumen.png', dir), await laminaAnual(registro.brechas, ca, true))
   }
 
   // Los logos ya están leídos. Respeta el orden del índice: define la posición de cada empresa.
