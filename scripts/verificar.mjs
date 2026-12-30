@@ -36,7 +36,7 @@ import {
 
 const registro = leerRegistro()
 console.log(comprobarTraducciones(registro) + ' textos del registro con traducción al catalán')
-const { brechas, empresas, historial, fuentes, origenes, sanciones, certificaciones } = registro
+const { brechas, empresas, historial, fuentes, origenes, sanciones, certificaciones, cronologia } = registro
 const anios = [...new Set(brechas.map((b) => b.fecha.slice(0, 4)))]
 const letrasDe = new Map(brechas.map((b) => [slug(b), detallar(b.datos, leerDatos(b.expuestos))]))
 
@@ -71,6 +71,7 @@ for (const fila of [
   ...fuentes,
   ...origenes,
   ...certificaciones,
+  ...cronologia,
   ...sanciones,
   [...registro.traducciones.values()],
 ])
@@ -111,6 +112,18 @@ for (const s of sanciones) {
   if (s.url) enlaceWeb(s.url)
   assert(s.tipo !== 'multa' || s.importe || s.pagado, 'Multa sin importe en ' + slug(s))
   assert(!s.importe || !s.pagado || s.pagado <= s.importe, 'Pagó más que la multa en ' + slug(s))
+}
+for (const [id, hitos] of Map.groupBy(cronologia, slug)) {
+  const caso = brechas.find((b) => slug(b) === id)
+  assert(new Set(hitos.map((h) => h.dia)).size > 1, 'La cronología necesita al menos dos días en ' + id)
+  for (const { dia, texto, url } of hitos) {
+    assert(dia <= caso.revision, 'Hecho posterior a la última revisión en ' + id + ' · ' + dia)
+    assert(/^\S.{0,158}\.$/.test(texto), 'Hecho sin punto final o de más de 160 caracteres en ' + id)
+    assert(
+      fuentes.some((f) => slug(f) === id && f.url === url),
+      'El enlace de la cronología no está en las fuentes de ' + id + ' · ' + url,
+    )
+  }
 }
 for (const c of certificaciones) {
   enlaceWeb(c.url)

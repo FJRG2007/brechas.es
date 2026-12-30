@@ -7,6 +7,7 @@ const campos = {
   empresas: ['participacion_publica'],
   sanciones: ['nota'],
   certificaciones: ['nota', 'cubre'],
+  cronologia: ['texto'],
 }
 
 export function originales(registro) {
