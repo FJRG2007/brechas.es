@@ -97,6 +97,7 @@ function registroEstaticoPlugin() {
               datosOriginales: registroDelBuild().brechas[i].datos,
               respuesta: b.respuesta,
               consejo: b.consejo,
+              destacados: b.destacados?.split(' | ') ?? [],
               revision: b.revision,
               revisar: b.revisar,
               expuestos: leerDatos(b.expuestos),

@@ -1,7 +1,7 @@
 // Las traducciones viven junto a las migraciones privadas. La clave es el texto
 // original completo: una corrección nunca hereda una traducción desactualizada.
 const campos = {
-  brechas: ['resumen', 'titulo', 'hechos', 'datos', 'respuesta', 'consejo'],
+  brechas: ['resumen', 'titulo', 'hechos', 'datos', 'respuesta', 'consejo', 'destacados'],
   fuentes: ['titulo'],
   origenes: ['nombre', 'descripcion'],
   empresas: ['participacion_publica'],

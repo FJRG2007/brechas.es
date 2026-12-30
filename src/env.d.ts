@@ -43,6 +43,8 @@ declare module 'virtual:registro-estatico' {
   export type BrechaEstatica = import('./data/registro').Brecha & {
     sector: string
     datosOriginales: string
+    /** Frases de los textos de la ficha que van en negrita. */
+    destacados: string[]
     slug: string
     fechaMs: number
     /** Orden en que se añadió al registro. */

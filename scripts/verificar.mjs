@@ -3,6 +3,7 @@
 import { strict as assert } from 'node:assert'
 import { accessSync } from 'node:fs'
 import { setTimeout } from 'node:timers/promises'
+import { parrafos } from '../src/data/parrafos.ts'
 import { comprobarTraducciones, traducirRegistro } from './traducciones.mjs'
 import { leerRegistro } from './registro.mjs'
 import { ultimasAltas } from '../src/data/altas.ts'
@@ -83,6 +84,17 @@ for (const fila of [
 // Lo que la entidad excluye o asegura solo el atacante no se cuenta como expuesto.
 assert.equal(detallar('Nombre y correo. La tienda excluye teléfonos y pedidos.', ['contacto']), 'ne')
 assert.equal(detallar('Sin confirmar. El atacante dice tener nombres.', []), '')
+
+// Las negritas de la ficha tienen que estar tal cual en un párrafo, en los dos idiomas.
+for (const [local, ca] of [[registro], [traducirRegistro(registro), true]])
+  for (const b of local.brechas) {
+    const textos = [b.hechos, b.datos, b.respuesta, b.consejo].flatMap((texto) => parrafos(texto, ca))
+    for (const frase of b.destacados?.split(' | ') ?? [])
+      assert(
+        textos.some((texto) => texto.includes(frase)),
+        `No está en los textos de ${slug(b)}${ca ? ' en catalán' : ''}: «${frase}»`,
+      )
+  }
 
 // Datos expuestos, plazos y origen de cada brecha.
 const porOrigen = new Set(origenes.map((o) => o.id))
