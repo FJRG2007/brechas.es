@@ -98,3 +98,9 @@ test('el pie enlaza a BrechasRD junto a la bandera de República Dominicana', ()
   expect(enlace.textContent).toContain('BrechasRD')
   expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
 })
+
+test('el pie enlaza a Brecce junto a la bandera de Italia', () => {
+  const enlace = $('footer .hermanos a[href="https://brecce.org/"]')
+  expect(enlace.textContent).toContain('Brecce')
+  expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
+})
