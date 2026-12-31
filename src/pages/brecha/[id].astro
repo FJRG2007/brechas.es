@@ -18,6 +18,7 @@ import Mia from '../../components/Mia.astro'
 import MismoSector from '../../components/MismoSector.astro'
 import Pregunta from '../../components/Pregunta.astro'
 import { cercanas } from '../../data/cercanas'
+import { datosCruzables } from '../../data/cruce'
 import { claveSector, esInstitucion, ruta } from '../../data/filtros'
 import { datosConGuia, nombreDato } from '../../data/guias'
 import { frasePlazo } from '../../data/plazos'
@@ -27,6 +28,7 @@ import { esProveedorAjeno } from '../../data/proveedor-ajeno'
 import { idioma, esCa, sectorLocal, nivel } from '../../data/idioma'
 
 const { ca, t, enlace } = idioma(Astro.url)
+const iconos = new Map(datosCruzables(ca).map(({ letra, icono }) => [letra, icono]))
 const pasos = {
   salud: t('Confirma cualquier petición de informes con tu centro de salud.', 'Confirma qualsevol petició d’informes amb el teu centre de salut.'),
   dni: t('Guarda el aviso y revisa si recibes contratos que no has solicitado.', 'Desa l’avís i revisa si reps contractes que no has sol·licitat.'),
@@ -156,13 +158,20 @@ const ultimoDia = b.cronologia.at(-1)?.dia
     {b.expuestos.length > 0 && (
       <>
         <p>{t(
-          'Sigue los pasos según el dato que se haya filtrado:',
-          'Segueix els passos segons la dada que s’hagi filtrat:',
+          'Empieza por esto según el dato expuesto. En cada guía tienes todos los pasos.',
+          'Comença per això segons la dada exposada. A cada guia hi ha tots els passos.',
         )}</p>
-        <ul class="guias-ficha">
+        <ul class="lista-guias guias-ficha">
           {b.expuestos.map((d) => (
             <li>
-              <a href={enlace(datosConGuia[d].ruta)}>{nombreDato(d, ca)}</a> · {pasos[d]}
+              <a href={enlace(datosConGuia[d].ruta)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={iconos.get(datosConGuia[d].letra)} />
+                </svg>
+                <strong>{nombreDato(d, ca)}</strong>
+                <span>{pasos[d]}</span>
+                <Icon name="arrow" />
+              </a>
             </li>
           ))}
         </ul>
