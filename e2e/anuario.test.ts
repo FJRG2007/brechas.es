@@ -123,6 +123,16 @@ test('sin JavaScript siguen los ocho capítulos y hay un trazo por ficha en ambo
   }
 })
 
+test('el efecto en cadena dibuja todas las marcas que cuenta el titular', async () => {
+  for (const base of ['/', '/ca/']) {
+    const doc = await delServidor(base + '2026/')
+    const marcas = [...doc.querySelectorAll('.orbita a')].map((a) => a.getAttribute('href'))
+    expect(marcas.length).toBeGreaterThan(0)
+    expect(new Set(marcas).size).toBe(marcas.length)
+    expect($('#tit-6', doc).textContent).toContain(' ' + marcas.length + '\u00a0')
+  }
+})
+
 test('cada sector conserva su icono al abrir el desglose, en los dos idiomas', async () => {
   for (const base of ['/', '/ca/']) {
     const doc = await delServidor(base + '2026/')

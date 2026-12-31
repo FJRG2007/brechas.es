@@ -419,20 +419,22 @@ body.anuario[data-escena='cap-7'] {
 }
 .orbita text {
   fill: currentColor;
+}
+.orbita .contorno {
   stroke: var(--fondo);
+  stroke-width: 9px;
   stroke-linejoin: round;
 }
 .orbita .centro {
   font: 500 43px var(--serif);
   fill: var(--fondo);
-  stroke: none;
   letter-spacing: -2px;
 }
 .orbita a circle {
-  transition: r 0.2s ease;
+  transition: transform 0.2s ease;
 }
 .orbita a:is(:hover, :focus-visible) circle {
-  r: 55px;
+  transform: scale(1.12);
   stroke: var(--rosa);
   stroke-width: 6;
 }

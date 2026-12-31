@@ -52,9 +52,20 @@ const capitulos = [
   t('Resumen', 'Resum'),
 ]
 const marcas = [...new Map(a.yotpo.map((b) => [b.empresa, b])).values()]
-const orbita = marcas.slice(0, 8).map((b, i, grupo) => {
-  const radianes = i * 2 * Math.PI / grupo.length
-  return { ...b, x: 300 + 215 * Math.sin(radianes), y: 286 - 215 * Math.cos(radianes) }
+const giro = 225
+// Los logos encogen al sumar marcas para que ninguno tape a su vecino.
+const radio = marcas.length > 8 ? Math.round(129 * Math.sin(Math.PI / marcas.length)) : 49
+const logo = Math.round(radio * 1.27)
+const orbita = marcas.map((b, i) => {
+  const radianes = i * 2 * Math.PI / marcas.length
+  // Un nombre largo se parte en dos líneas por el primer espacio.
+  const corte = b.nombre.length > 16 ? b.nombre.indexOf(' ') : -1
+  return {
+    ...b,
+    x: 300 + giro * Math.sin(radianes),
+    y: 286 - giro * Math.cos(radianes),
+    lineas: corte > 0 ? [b.nombre.slice(0, corte), b.nombre.slice(corte + 1)] : [b.nombre],
+  }
 })
 const titulo = t('La huella de 2026', 'L’empremta del 2026')
 ---
@@ -229,7 +240,7 @@ const titulo = t('La huella de 2026', 'L’empremta del 2026')
         </div>
         <svg class="orbita" viewBox="0 0 600 600" role="group" aria-label={t('Fichas relacionadas con Yotpo', 'Fitxes relacionades amb Yotpo')}>
           <g aria-hidden="true">
-            <circle cx="300" cy="286" r="215" fill="none" stroke="currentColor" opacity=".23" stroke-dasharray="3 7" stroke-width="2" />
+            <circle cx="300" cy="286" r={giro} fill="none" stroke="currentColor" opacity=".23" stroke-dasharray="3 7" stroke-width="2" />
             {orbita.map(({ x, y }) => (
               <path d={'M300 286 Q' + (150 + x / 2 + (286 - y) / 5) + ' ' + (143 + y / 2 + (x - 300) / 5) + ' ' + x + ' ' + y}
                 fill="none" stroke="currentColor" stroke-width="3" />
@@ -237,12 +248,15 @@ const titulo = t('La huella de 2026', 'L’empremta del 2026')
             <circle cx="300" cy="286" r="82" fill="currentColor" />
             <text x="300" y="298" text-anchor="middle" class="centro">Yotpo</text>
           </g>
-          {orbita.map(({ x, y, nombre, slug, empresa }) => (
+          {orbita.map(({ x, y, nombre, lineas, slug, empresa }) => (
             <g transform={'translate(' + x + ' ' + y + ')'}>
               <a href={enlace('/brecha/' + slug + '/')} aria-label={nombre}>
-                <circle r="49" fill="#fff" />
-                <image href={import.meta.env.PROD ? miniatura(empresa) : original(empresa)} x="-31" y="-31" width="62" height="62" />
-                <text y="78" text-anchor="middle" stroke-width="9" paint-order="stroke">{nombre}</text>
+                <circle r={radio} fill="#fff" />
+                <image href={import.meta.env.PROD ? miniatura(empresa) : original(empresa)} x={-logo / 2} y={-logo / 2} width={logo} height={logo} />
+                {/* En Safari, el contorno de cada letra tapa la anterior si comparten texto. */}
+                {['contorno', undefined].map((clase) => lineas.map((linea, i) => (
+                  <text class={clase} y={radio + 26 + 24 * i} text-anchor="middle">{linea}</text>
+                )))}
               </a>
             </g>
           ))}
