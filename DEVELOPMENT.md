@@ -14,7 +14,11 @@ Compila con `bun run build` y ejecuta las pruebas con `bun run e2e`. Bun reparte
 
 Para probar un archivo usa `bun test e2e/registro.test.ts`. Solo se abre la vista previa si se importa `./servidor` o `./navegador`. Las pruebas unitarias como `bun test e2e/columnas.test.ts` funcionan sin compilar. Añade `// @vitest-environment happy-dom` al principio de los archivos que necesitan DOM. Las pruebas de un mismo archivo comparten la ventana y se ejecutan en orden salvo que indiques `test.concurrent`.
 
-Las pruebas abren las páginas con el HTML y los scripts compilados. Comprueban las cabeceras, las API, la búsqueda y los filtros del registro, el buscador de la portada, «Mis empresas», los botones de las fichas y el envío cifrado de avisos. No corren en Workers Builds porque allí no hay base de datos local. En cada propuesta de cambio y en `main`, `.github/workflows/comprobar.yml` ejecuta `bun lint`, `verificar`, `check`, `build` y estas pruebas con la muestra, sin secretos.
+Las pruebas abren las páginas con el HTML y los scripts compilados. Comprueban las cabeceras, las API, la búsqueda y los filtros del registro, el buscador de la portada, «Mis empresas», los botones de las fichas y el envío cifrado de avisos.
+
+GitHub Actions ejecuta `.github/workflows/comprobar.yml` al abrir, actualizar o reabrir una PR. Usa la muestra, un servidor local y un token de solo lectura. En los pushes a `main`, Cloudflare Workers Builds ejecuta `build:ci` y `deploy:ci`. Los pushes directos a `main` no pasan por las pruebas E2E de GitHub.
+
+Las ejecuciones de forks externos requieren aprobación. Antes de autorizarlas, revisa el cambio completo, incluidos los flujos, las dependencias y los scripts. Aunque la instalación omite los scripts de los paquetes, la compilación y las pruebas ejecutan código de la PR. Mantén `pull_request` sin secretos ni permisos de escritura. Al actualizar una acción externa, autoriza primero el nuevo SHA completo en los ajustes de Actions del repositorio y retira el anterior cuando se integre el cambio.
 
 Las migraciones de D1 no se publican en GitHub. Si tienes tu copia de la carpeta `migrations`, `bun run datos` la aplica en local. Guarda una copia de seguridad, porque Git no la conserva. Sin ella, `bun run verificar` y la compilación leen el registro de la base de datos de producción si `config.local.json` o Workers Builds dan acceso a la cuenta de Cloudflare.
 
