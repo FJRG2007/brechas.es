@@ -77,6 +77,14 @@ export const banderas: Record<string, Trazo[]> = {
     ['#05a', 'M3.5 2h4v3q0 1.7-2 2.5-2-.8-2-2.5z'],
     ['#fff', 'M3.7 5.8l1.8-2.3 1.8 2.3q-.5 1-1.8 1.7-1.3-.7-1.8-1.7z'],
   ],
+  'Estados Unidos': [
+    ...filas('#b22234', '#fff', '#b22234', '#fff', '#b22234', '#fff', '#b22234'),
+    ['#3c3b6e', 'M0 0h8v6.86H0z'],
+    [
+      '#fff',
+      'M1 1h1v1H1zM3.5 1h1v1h-1zM6 1h1v1H6zM2.25 3h1v1h-1zM4.75 3h1v1h-1zM1 5h1v1H1zM3.5 5h1v1h-1zM6 5h1v1H6z',
+    ],
+  ],
   Estonia: filas('#07c', '#000', '#fff'),
   Finlandia: cruz('#fff', '#038'),
   Francia: columnas('#025', '#fff', '#e23'),

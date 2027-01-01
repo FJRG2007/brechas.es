@@ -125,6 +125,12 @@ test('el pie enlaza a Brechas Bolivia junto a la bandera de Bolivia', () => {
   expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
 })
 
+test('el pie enlaza a Dymo Data Breaches junto a la bandera de Estados Unidos', () => {
+  const enlace = $('footer .hermanos a[href="https://dymo.tpeoficial.com/breaches?country=US"]')
+  expect(enlace.textContent).toContain('Dymo Data Breaches')
+  expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
+})
+
 test('el cajón móvil aísla el foco y aplica los filtros de portada al confirmar', () => {
   const { happyDOM } = window as unknown as Window
   const { innerWidth: width, innerHeight: height } = window
