@@ -30,7 +30,7 @@ process.exitCode = estado
 
 if (remoto && estado === 0 && config.namespace) {
   // El contenido y la versión se leen juntos de la base ya migrada.
-  const aplicado = leerRegistro({ remoto: true })
+  const aplicado = leerRegistro({ remoto: true, cache: false })
   const { version, brechas, empresas, fuentes, traducciones } = aplicado
   if (aplicado.migracion !== registro.version)
     throw new Error('La última migración de D1 no coincide con la local')
