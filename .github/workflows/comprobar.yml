@@ -27,5 +27,6 @@ jobs:
       - run: bun run datos
       - run: bun run verificar
       - run: bun run check
+      - run: cd .. && bun check -p "$GITHUB_WORKSPACE/e2e"
       - run: bun run build
       - run: bun run e2e
