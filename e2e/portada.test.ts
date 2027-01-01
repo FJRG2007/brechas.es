@@ -32,8 +32,7 @@ test('el buscador abre el listado con los filtros en la URL canónica', () => {
   ir.mockRestore()
 })
 
-const filas = () =>
-  [...document.querySelectorAll('#resultados a.row')].map((a) => a.getAttribute('href'))
+const filas = () => [...document.querySelectorAll('#resultados a.row')].map(a => a.getAttribute('href'))
 
 test('al escribir filtra la lista y cambia la URL; al borrar o volver repone la portada', async () => {
   const buscar = $<HTMLInputElement>('#buscar')
@@ -53,7 +52,7 @@ test('al escribir filtra la lista y cambia la URL; al borrar o volver repone la 
   escribir(buscar, 'iberdrola')
   await hasta(() => location.pathname + location.search === '/brechas/?q=iberdrola')
   expect(filas().length).toBeGreaterThan(0)
-  expect(filas().every((href) => href!.includes('iberdrola'))).toBe(true)
+  expect(filas().every(href => href!.includes('iberdrola'))).toBe(true)
   expect($('.todas').hidden).toBe(true)
 
   $('#borrar').click()
@@ -69,11 +68,11 @@ test('al escribir filtra la lista y cambia la URL; al borrar o volver repone la 
 
 test('«Cómo se producen» avisa de que una notificación puede indicar varias vías', () => {
   const grafica = [...document.querySelectorAll('.contexto .grafica')].find(
-    (figura) => $('h3', figura).textContent === 'Cómo se producen',
+    figura => $('h3', figura).textContent === 'Cómo se producen'
   )!
   // Debajo de las barras, para que queden a la altura de las de «Gravedad para las personas».
   expect($('.barras + .aclaracion', grafica).textContent).toContain(
-    'Una misma notificación puede indicar varias vías',
+    'Una misma notificación puede indicar varias vías'
   )
 })
 
@@ -125,13 +124,19 @@ test('el pie enlaza a Brechas Bolivia junto a la bandera de Bolivia', () => {
   expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
 })
 
+test('el pie enlaza a Dymo Data Breaches junto a la bandera de Estados Unidos', () => {
+  const enlace = $('footer .hermanos a[href="https://dymo.tpeoficial.com/breaches?country=US"]')
+  expect(enlace.textContent).toContain('Dymo Data Breaches')
+  expect(enlace.closest('li')?.querySelector('svg.bandera path')).toBeTruthy()
+})
+
 test('el cajón móvil aísla el foco y aplica los filtros de portada al confirmar', () => {
   const { happyDOM } = window as unknown as Window
   const { innerWidth: width, innerHeight: height } = window
   const ir = spyOn(location, 'assign').mockImplementation(() => {})
   const tecla = (key: string, shiftKey = false) =>
     document.activeElement!.dispatchEvent(
-      new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }),
+      new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true })
     )
   try {
     happyDOM.setViewport({ width: 390, height: 844 })

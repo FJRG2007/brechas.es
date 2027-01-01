@@ -18,4 +18,5 @@ export const hermanos: [pais: string, nombre: string, url: string][] = [
   ['Chile', 'Brechas Chile', 'https://brechascl.com/'],
   ['Alemania', 'Datenrisse', 'https://datenrisse.de/'],
   ['Bolivia', 'Brechas Bolivia', 'https://brechasbo.com/'],
+  ['Estados Unidos', 'Dymo Data Breaches', 'https://dymo.tpeoficial.com/breaches?country=US']
 ]
