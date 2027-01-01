@@ -5,6 +5,7 @@ import { accessSync } from 'node:fs'
 import { setTimeout } from 'node:timers/promises'
 import { parrafos } from '../src/data/parrafos.ts'
 import { comprobarTraducciones, traducirRegistro } from './traducciones.mjs'
+import { revisiones } from './revisiones.mjs'
 import { leerRegistro } from './registro.mjs'
 import { ultimasAltas } from '../src/data/altas.ts'
 import { categoriasDato, claveDeCategoria, expone } from '../src/data/categorias.ts'
@@ -37,7 +38,8 @@ import {
 
 const registro = leerRegistro()
 console.log(comprobarTraducciones(registro) + ' textos del registro con traducción al catalán')
-const { brechas, empresas, historial, fuentes, origenes, sanciones, certificaciones, cronologia } = registro
+const { brechas, empresas, historial, fuentes, origenes, sanciones, certificaciones, cronologia } =
+  registro
 const anios = [...new Set(brechas.map((b) => b.fecha.slice(0, 4)))]
 const letrasDe = new Map(brechas.map((b) => [slug(b), detallar(b.datos, leerDatos(b.expuestos))]))
 
@@ -205,8 +207,9 @@ for (const ca of [false, true]) {
 }
 console.log(brechas.length + ' brechas de ' + empresas.length + ' empresas')
 // Avisa sin fallar: una revisión atrasada no debe impedir publicar.
-const hoy = new Date().toISOString().slice(0, 10)
-for (const caso of brechas.filter((b) => b.revisar).sort((a, b) => a.revisar.localeCompare(b.revisar)))
+const { hoy, pendientes: porRevisar, resumen: resumenRevisiones } = revisiones(brechas)
+console.log(resumenRevisiones)
+for (const caso of porRevisar)
   console.log(
     (caso.revisar <= hoy ? '⚠ Toca revisar ' : 'Por confirmar: ') + slug(caso) + ' · ' + caso.revisar,
   )
@@ -357,8 +360,27 @@ if (host) {
   assert(!excluida(enCa('/brechas/')))
   const sitemap = await pedir('/sitemap.xml')
   assert.equal(sitemap.status, 200)
-  const urls = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url)
+  const mapa = await sitemap.text()
+  const urls = [...mapa.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url)
   assert.deepEqual(urls.sort(), paginas.map((path) => site + path).sort())
+  const fechasMapa = new Map(
+    [...mapa.matchAll(/<loc>(.*?)<\/loc><lastmod>(.*?)<\/lastmod>/g)].map(([, url, dia]) => [url, dia]),
+  )
+  for (const [filtro, casos] of filtradas) {
+    for (const vista of ['empresas', 'instituciones']) {
+      const visibles = casos.filter(
+        (b) => esInstitucion({ publica: publicas.get(b.empresa) }) === (vista === 'instituciones'),
+      )
+      if (!visibles.length) continue
+      const ultima = visibles
+        .map((b) => b.revision)
+        .sort()
+        .at(-1)
+      const path = ruta(vista, filtro)
+      for (const url of [path, enCa(path)])
+        assert.equal(fechasMapa.get(site + url), ultima, 'Revisión de ' + url)
+    }
+  }
   const rss = await pedir('/rss.xml')
   assert.equal(rss.status, 200)
   assert.match(rss.headers.get('content-type') ?? '', /application\/rss\+xml/)
@@ -635,7 +657,9 @@ if (host) {
 
   // Las entidades siguen el orden de las brechas: primero, la que tiene el aviso más reciente.
   const porAviso = await (await pedir(ruta('empresas', {}))).text()
-  const enLista = [...porAviso.matchAll(/<a class="row[^>]*href="\/empresa\/([^/]+)\/"/g)].map(([, id]) => id)
+  const enLista = [...porAviso.matchAll(/<a class="row[^>]*href="\/empresa\/([^/]+)\/"/g)].map(
+    ([, id]) => id,
+  )
   assert.ok(enLista.length, 'Lista de empresas')
   const incluidas = new Set(enLista)
   assert.deepEqual(

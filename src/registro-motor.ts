@@ -3,7 +3,6 @@ import {
   clave,
   claveSector,
   contar,
-  esInstitucion,
   esVista,
   leer,
   resumirLista,
@@ -12,7 +11,8 @@ import {
   type Filtros,
   type Vista,
 } from './data/filtros'
-import { columnasBrechas, columnasEntidades, ordenar, type Orden } from './data/columnas'
+import { ordenarBrechas, entidadesDe } from './data/orden-listas'
+import { type Orden } from './data/columnas'
 import { riesgos, type Distintivos, type Riesgo, type Empresa } from './data/registro'
 import { contiene, palabras } from './data/busqueda'
 import { cabecera, expandir, type IndiceBusqueda } from './data/indice-busqueda'
@@ -20,9 +20,11 @@ import { filasBrechas, filasEmpresas, gruposExplorar, pestanas } from './data/fi
 import { categoriaPorClave, expone } from './data/categorias'
 import { enCa, sinIdioma, idioma } from './data/idioma'
 import { sinResultados } from './data/sin-resultados'
+import { identidad, imagenLista, migas, itemsDeLista } from './data/seo'
 import { conMarca } from './data/textos'
 
-const { ca, enlace } = idioma(location)
+const { ca, enlace, t, lang } = idioma(location)
+const origin = new URL(import.meta.env.SITE).origin
 const inicio = enlace('/')
 const cambio = document.querySelector<HTMLAnchorElement>('#idioma')!
 function actualizarIdioma(url: string) {
@@ -186,9 +188,10 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   const noindex = !!filtros.q || !recuento[vista]
   const url = ruta(vista, filtros, ca)
   const path = url.split('?')[0]
-  const canonical = location.origin + path
+  const canonical = origin + path
 
   let resultadosHtml: string
+  let items: string[] = []
   if (!recuento[vista]) {
     const sinFiltros =
       filtros.q &&
@@ -197,23 +200,100 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
         : filtradas.length
     resultadosHtml = sinResultados(vista, filtros, datos.empresasOrdenadas, sinFiltros, recuento, ca)
   } else if (porEmpresa) {
-    const ids = new Set(filtradas.map((b) => b.empresa))
-    const empresas = datos.empresasOrdenadas.filter(
-      (e) => ids.has(e.id) && esInstitucion(e) === (vista === 'instituciones'),
-    )
-    resultadosHtml = filasEmpresas(
-      ordenar(columnasEntidades, empresas, filtros.orden, ca),
-      vista,
-      filtros,
-      ca,
-    )
+    const filas = entidadesDe(filtradas, vista, filtros, ca)
+    resultadosHtml = filasEmpresas(filas, vista, filtros, ca)
+    if (!noindex) items = filas.map((e) => origin + enlace('/empresa/' + e.id + '/'))
   } else {
-    resultadosHtml = filasBrechas(ordenar(columnasBrechas, filtradas, filtros.orden, ca), filtros, 6, ca)
+    const filas = ordenarBrechas(filtradas, filtros, ca)
+    resultadosHtml = filasBrechas(filas, filtros, 6, ca)
+    if (!noindex) items = filas.map((b) => origin + enlace('/brecha/' + b.empresa + '-' + b.fecha + '/'))
   }
 
   const vistasHtml = pestanas(vista, filtros, recuento, ca)
 
-  return { titulo, pagina, total, descripcion, resumen, noindex, canonical, resultadosHtml, vistasHtml }
+  return {
+    titulo,
+    pagina,
+    total,
+    descripcion,
+    resumen,
+    noindex,
+    canonical,
+    resultadosHtml,
+    vistasHtml,
+    items,
+  }
+}
+
+const sociales = 'meta[property^="og:"],meta[name^="twitter:"],link[type="application/rss+xml"]'
+const ld = 'script[type="application/ld+json"]'
+
+function actualizarColeccion(vista: Vista, filtros: Filtros, lista: ReturnType<typeof renderLocal>) {
+  const { noindex, canonical, descripcion, pagina, items } = lista
+  document.querySelectorAll(sociales + ',' + ld).forEach((n) => n.remove())
+  if (noindex) return
+  const imagen = origin + '/og' + enlace(imagenLista(vista, filtros)).slice(0, -1) + '.png'
+  const { publisher, site } = identidad(origin, ca)
+  const base = origin + ruta(vista, {}, ca)
+  const trail = [{ name: site.name, item: site.url }]
+  if (base !== canonical)
+    trail.push({
+      name:
+        vista === 'brechas'
+          ? t('Brechas', 'Bretxes')
+          : vista === 'empresas'
+            ? t('Empresas', 'Empreses')
+            : t('Instituciones', 'Institucions'),
+      item: base,
+    })
+  trail.push({ name: pagina, item: canonical })
+  const page = {
+    '@type': 'CollectionPage',
+    name: pagina,
+    description: descripcion,
+    url: canonical,
+    inLanguage: lang + '-ES',
+    isPartOf: { '@id': site['@id'] },
+    publisher: { '@id': publisher['@id'] },
+    breadcrumb: { '@id': canonical + '#breadcrumb' },
+    primaryImageOfPage: { '@type': 'ImageObject', url: imagen, width: 1200, height: 630 },
+    mainEntity: itemsDeLista(items),
+  }
+  const script = document.createElement('script')
+  script.type = 'application/ld+json'
+  script.textContent = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [site, page, publisher, migas(canonical, trail)],
+  }).replaceAll('<', '\\u003c')
+  document.body.append(script)
+  const rss = document.createElement('link')
+  rss.rel = 'alternate'
+  rss.type = 'application/rss+xml'
+  rss.title = t('Últimas brechas · brechas.es', 'Últimes bretxes · brechas.es')
+  rss.href = origin + enlace('/rss.xml')
+  document.head.append(rss)
+  const valores = { title: pagina, description: descripcion, image: imagen, 'image:alt': pagina }
+  const redes = {
+    og: {
+      ...valores,
+      url: canonical,
+      site_name: site.name,
+      type: 'website',
+      locale: lang + '_ES',
+      'locale:alternate': ca ? 'es_ES' : 'ca_ES',
+      'image:type': 'image/png',
+      'image:width': '1200',
+      'image:height': '630',
+    },
+    twitter: { ...valores, card: 'summary_large_image' },
+  }
+  for (const [red, campos] of Object.entries(redes))
+    for (const [nombre, valor] of Object.entries(campos)) {
+      const meta = document.createElement('meta')
+      meta.setAttribute(red === 'og' ? 'property' : 'name', red + ':' + nombre)
+      meta.content = valor
+      document.head.append(meta)
+    }
 }
 
 function aplicarSeo(descripcion: string, noindex: boolean, canonical: string) {
@@ -242,7 +322,7 @@ function aplicarSeo(descripcion: string, noindex: boolean, canonical: string) {
       const alternativo = document.createElement('link')
       alternativo.rel = 'alternate'
       alternativo.hreflang = hreflang
-      alternativo.href = href
+      alternativo.href = origin + href
       frag.append(alternativo)
     }
   }
@@ -261,6 +341,8 @@ const guardarPortada = () => {
   const titulo = document.title
   const descripcion = document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content
   const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href
+  const metas = [...document.head.querySelectorAll(sociales)]
+  const esquema = document.querySelector(ld)
   const url = actual
   return {
     url,
@@ -272,6 +354,9 @@ const guardarPortada = () => {
       fijarOrden()
       actualizarIdioma(url)
       aplicarSeo(descripcion, false, canonical)
+      document.querySelectorAll(sociales + ',' + ld).forEach((n) => n.remove())
+      document.head.append(...metas)
+      if (esquema) document.body.append(esquema)
       document.querySelector<HTMLElement>('.todas')!.hidden = false
       actual = url
     },
@@ -352,6 +437,7 @@ export async function actualizar(
   document.getElementById('total')!.textContent = total
   document.title = conMarca(pagina)
   aplicarSeo(descripcion, noindex, canonical)
+  actualizarColeccion(vistaFinal, filtrosFinal, lista)
   actualizarIdioma(url)
   buscador.action = ruta(vistaFinal, {}, ca)
   marcarMenu(vistaFinal)
