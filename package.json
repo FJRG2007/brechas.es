@@ -17,6 +17,7 @@
     "muestra": "node scripts/muestra.mjs",
     "catala": "node scripts/catala.mjs",
     "verificar": "node scripts/verificar.mjs",
+    "revisar": "node scripts/revisar.mjs",
     "e2e": "bun e2e/previa.ts",
     "build:ci": "bun run verificar && bun run check && cf build",
     "deploy:ci": "cf deploy --prebuilt"
@@ -43,6 +44,7 @@
   "overrides": {
     "css-select": "7.0.0",
     "css-what": "8.1.0",
-    "domutils": "4.1.2"
+    "domutils": "4.1.2",
+    "ws": "8.23.4"
   }
 }

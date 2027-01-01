@@ -102,8 +102,13 @@ const intervaloDuro = 15 * 60_000
 const formato = '4'
 const alfabeticoEs = new Intl.Collator('es').compare
 const alfabeticoCa = new Intl.Collator('ca').compare
+// En producción la versión se decide al compilar. Las migraciones posteriores
+// no pueden activar fichas que todavía no existen en los archivos del despliegue.
+const fijada = import.meta.env.PROD && import.meta.env.BRECHAS_MIGRACION
 const ultimaMigracion =
-  "SELECT id || ' ' || applied_at version FROM d1_migrations ORDER BY id DESC LIMIT 1"
+  fijada && fijada.endsWith('.sql')
+    ? 'SELECT name version FROM d1_migrations ORDER BY id DESC LIMIT 1'
+    : "SELECT id || ' ' || applied_at version FROM d1_migrations ORDER BY id DESC LIMIT 1"
 const sqlBrechas = `SELECT b.rowid, b.empresa, b.fecha, b.riesgo, b.resumen, b.titulo, b.hechos, b.datos, b.respuesta,
     b.consejo, b.revision, b.revisar, b.expuestos, r.ca resumenCa, t.ca tituloCa, d.ca datosCa
    FROM brechas b
@@ -203,8 +208,9 @@ async function refrescar() {
   }
 }
 
-/** Versión de los datos. Un cambio tarda cinco minutos en verse y, si no hay visitas, quince como máximo. */
-export async function version() {
+/** El Worker y los recursos estáticos cambian de versión juntos. */
+export async function version(): Promise<string> {
+  if (fijada) return fijada
   // En desarrollo, los cambios se ven al momento.
   if (import.meta.env.DEV) await comprobar()
   else if (edad() > intervaloDuro) await refrescar()
@@ -240,6 +246,7 @@ async function cargarDesdeDB() {
   ])
   const v = (migracion.results[0] as { version: string }).version
   const brechasRaw = brechasRes.results as FilaBrechaDB[]
+  if (fijada && v !== fijada) throw new Error('D1 no corresponde a las fichas de este despliegue')
   // rowid crece con cada alta: el mismo día, primero la última añadida.
   brechasRaw.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.rowid - a.rowid))
   const fuentesPorCaso = Map.groupBy(fuentesRes.results as FilaFuenteDB[], (f) => slug(f))
@@ -280,7 +287,7 @@ async function cargarDesdeDB() {
     b: brechasRaw.map((b) => [slug(b), b.hechos, b.respuesta, b.consejo]),
     f: fuentesOrdenadas,
   }
-  anotar(v, hora)
+  if (!fijada) anotar(v, hora)
   guardar('i:' + v, indice)
   guardar('d:' + v, detalle)
   return { indice, detalle }
@@ -457,9 +464,9 @@ function construirDetalles(copia: CopiaDetalle): Detalles {
 
 async function obtenerCopiaIndice(actual: string): Promise<CopiaIndice> {
   const enCache = await recuperar<CopiaIndice>('i:' + actual)
-  if (enCache) return enCache
+  if (enCache?.v === actual) return enCache
   const enKv = await recuperarKV<CopiaIndice>('i4:' + actual)
-  if (enKv) {
+  if (enKv?.v === actual) {
     guardar('i:' + actual, enKv)
     return enKv
   }
@@ -468,9 +475,9 @@ async function obtenerCopiaIndice(actual: string): Promise<CopiaIndice> {
 
 async function obtenerCopiaDetalle(actual: string): Promise<CopiaDetalle> {
   const enCache = await recuperar<CopiaDetalle>('d:' + actual)
-  if (enCache) return enCache
+  if (enCache?.v === actual) return enCache
   const enKv = await recuperarKV<CopiaDetalle>('d:' + actual)
-  if (enKv) {
+  if (enKv?.v === actual) {
     guardar('d:' + actual, enKv)
     return enKv
   }
@@ -483,7 +490,7 @@ export async function leerIndice(ca = false): Promise<Indice> {
 }
 
 async function indiceBase(): Promise<Indice> {
-  if (!import.meta.env.DEV && !comprobacion) {
+  if (!fijada && !import.meta.env.DEV && !comprobacion) {
     // En un centro de datos sin «version» en caché, consulta KV o carga todo en una sola ida a D1.
     await recuperarVersion()
     if (!comprobacion) {
@@ -502,7 +509,7 @@ function indiceDeCopia(copia: CopiaIndice): Indice {
   // Otra visita puede haber terminado la misma carga o avanzado de versión durante la espera.
   if (indiceMemoria?.version === copia.v) return indiceMemoria
   const indice = construirIndice(copia)
-  if (comprobacion?.version === copia.v) indiceMemoria = indice
+  if ((fijada || comprobacion?.version) === copia.v) indiceMemoria = indice
   return indice
 }
 
@@ -512,7 +519,7 @@ export async function leerDetalles(): Promise<Detalles> {
   const copia = await obtenerCopiaDetalle(actual)
   if (detallesMemoria?.version === copia.v) return detallesMemoria
   const detalles = construirDetalles(copia)
-  if (comprobacion?.version === copia.v) detallesMemoria = detalles
+  if ((fijada || comprobacion?.version) === copia.v) detallesMemoria = detalles
   return detalles
 }
 
